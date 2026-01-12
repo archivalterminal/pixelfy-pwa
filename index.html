@@ -38,6 +38,7 @@
     .ok{color:#7CFFB2;font-size:12px;font-weight:700}
     .small{font-size:12px;color:var(--mut)}
     .footer{margin-top:14px;color:var(--mut);font-size:12px;text-align:center}
+    code.kbd{padding:2px 6px;border-radius:8px;border:1px solid var(--bd);background:#0f0f12;color:var(--txt);font-weight:700}
   </style>
 </head>
 <body>
@@ -55,7 +56,7 @@
 
     <div class="card" style="margin-bottom:12px">
       <div class="row">
-        <input class="inp" id="backendUrl" placeholder="Backend URL (пример: https://your-backend.onrender.com)" />
+        <input class="inp" id="backendUrl" placeholder="Backend URL (опционально). Если пусто — используем /api/generate" />
         <select class="sel" id="style">
           <option value="instagram">Instagram</option>
           <option value="anime">Anime</option>
@@ -64,7 +65,7 @@
         <button class="btn2" id="saveCfg">Сохранить</button>
       </div>
       <div class="hint" style="margin-top:10px">
-        ⚡ Самый простой релиз: PWA в облаке + backend в облаке. Здесь просто вставь URL backend (мы подключим позже).
+        ✅ Можно оставить пустым: генерация пойдёт через <code class="kbd">/api/generate</code> на этом же домене (Vercel).
       </div>
       <div id="cfgMsg" class="small" style="margin-top:6px"></div>
     </div>
@@ -139,8 +140,7 @@
   });
 
   async function generate(){
-    const backend = $('backendUrl').value.trim();
-    if(!backend){ setStatus('Вставь Backend URL сверху (потом подключим облако).'); return; }
+    const backend = $('backendUrl').value.trim(); // может быть пустым
     if(!pickedFile){ setStatus('Сначала выбери фото'); return; }
 
     $('genBtn').disabled=true;
@@ -152,21 +152,33 @@
     fd.append('hd', 'false');
 
     try{
-      const res = await fetch(backend.replace(/\/$/,'') + '/generate', { method:'POST', body: fd });
+      // если backend пустой — бьём в /api/generate на этом же домене
+      const base = backend ? backend.replace(/\/$/,'') : '';
+      const endpoint = (base ? base : '') + '/api/generate';
+
+      const res = await fetch(endpoint, { method:'POST', body: fd });
       const data = await res.json().catch(()=>({}));
+
       if(!res.ok){
         setStatus(data.message || data.error || 'Ошибка генерации');
         $('genBtn').disabled=false;
         return;
       }
+
       resultUrl = data.url;
+      if(!resultUrl){
+        setStatus('Backend вернул ответ без url');
+        $('genBtn').disabled=false;
+        return;
+      }
+
       $('afterBox').innerHTML = `<img src="${resultUrl}" alt="after"/><div class="water">Pixelfy.ai</div>`;
       $('shareBtn').disabled=false;
       $('copyBtn').disabled=false;
       $('openBtn').disabled=false;
       setStatus('✅ готово', true);
     }catch(e){
-      setStatus('Ошибка сети. Проверь Backend URL и доступность сервера.');
+      setStatus('Ошибка сети. Проверь доступность сервера.');
     }finally{
       $('genBtn').disabled=false;
     }
