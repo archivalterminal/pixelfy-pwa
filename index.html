@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <meta name="theme-color" content="#111114"/>
+  <title>Pixelfy</title>
+  <link rel="manifest" href="manifest.json"/>
+  <link rel="icon" href="icon-192.png"/>
+  <style>
+    :root{--bg:#111114;--card:#1b1b20;--bd:rgba(255,255,255,.10);--txt:#f5f5f7;--mut:#a6a6b0;--pink:#ff6ec7;--vio:#6c63ff;--r:18px;}
+    *{box-sizing:border-box;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial}
+    body{margin:0;background:radial-gradient(800px 500px at 20% 0%, rgba(255,110,199,.22), transparent 60%),
+                      radial-gradient(800px 500px at 80% 10%, rgba(108,99,255,.22), transparent 60%),var(--bg);
+         color:var(--txt);}
+    .wrap{max-width:960px;margin:0 auto;padding:18px 16px 28px}
+    .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 14px}
+    .brand{display:flex;align-items:center;gap:10px}
+    .logo{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--pink),var(--vio));
+          display:grid;place-items:center;font-weight:900;font-size:26px}
+    .h1{font-size:18px;font-weight:800;letter-spacing:.2px}
+    .pill{border:1px solid var(--bd);padding:8px 10px;border-radius:999px;color:var(--mut);font-size:12px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    @media(max-width:820px){.grid{grid-template-columns:1fr}}
+    .card{background:rgba(27,27,32,.8);border:1px solid var(--bd);border-radius:var(--r);padding:14px}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .btn{border:0;border-radius:16px;padding:12px 14px;font-weight:800;background:linear-gradient(135deg,var(--pink),var(--vio));color:#0b0b0d;cursor:pointer}
+    .btn:disabled{opacity:.55;cursor:not-allowed}
+    .btn2{border:1px solid var(--bd);border-radius:16px;padding:12px 14px;font-weight:800;background:transparent;color:var(--txt);cursor:pointer}
+    .inp{flex:1;min-width:220px;border:1px solid var(--bd);border-radius:14px;padding:11px 12px;background:#0f0f12;color:var(--txt)}
+    .sel{border:1px solid var(--bd);border-radius:14px;padding:11px 12px;background:#0f0f12;color:var(--txt)}
+    .imgbox{position:relative;border-radius:16px;overflow:hidden;border:1px solid var(--bd);background:#0f0f12;min-height:260px}
+    .imgbox img{width:100%;height:100%;object-fit:cover;display:block}
+    .label{font-size:12px;color:var(--mut);font-weight:700;margin-bottom:8px}
+    .water{position:absolute;right:10px;bottom:10px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);font-size:12px;font-weight:800}
+    .hint{color:var(--mut);font-size:12px;line-height:1.35}
+    .err{color:#ff6b6b;font-size:12px;font-weight:700}
+    .ok{color:#7CFFB2;font-size:12px;font-weight:700}
+    .small{font-size:12px;color:var(--mut)}
+    .footer{margin-top:14px;color:var(--mut);font-size:12px;text-align:center}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">
+        <div class="logo">P</div>
+        <div>
+          <div class="h1">Pixelfy</div>
+          <div class="small">AI avatar generator (PWA)</div>
+        </div>
+      </div>
+      <div class="pill" id="installPill">Добавь на экран: Share → “Add to Home Screen”</div>
+    </div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="row">
+        <input class="inp" id="backendUrl" placeholder="Backend URL (пример: https://your-backend.onrender.com)" />
+        <select class="sel" id="style">
+          <option value="instagram">Instagram</option>
+          <option value="anime">Anime</option>
+          <option value="pixel">Pixel</option>
+        </select>
+        <button class="btn2" id="saveCfg">Сохранить</button>
+      </div>
+      <div class="hint" style="margin-top:10px">
+        ⚡ Самый простой релиз: PWA в облаке + backend в облаке. Здесь просто вставь URL backend (мы подключим позже).
+      </div>
+      <div id="cfgMsg" class="small" style="margin-top:6px"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <div class="label">Before</div>
+        <div class="imgbox" id="beforeBox">
+          <div class="hint" style="padding:14px">Выбери фото → Generate</div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <input type="file" accept="image/*" id="file" class="inp" />
+          <button class="btn" id="genBtn" disabled>Generate</button>
+        </div>
+        <div class="hint" style="margin-top:10px">
+          TikTok формат: 1с фото → 1с “Generate” → 1с loading → 4с результат.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="label">After</div>
+        <div class="imgbox" id="afterBox">
+          <div class="hint" style="padding:14px">Тут появится аватар</div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button class="btn2" id="shareBtn" disabled>Share</button>
+          <button class="btn2" id="copyBtn" disabled>Copy link</button>
+          <button class="btn2" id="openBtn" disabled>Open</button>
+        </div>
+        <div id="status" style="margin-top:10px" class="small"></div>
+      </div>
+    </div>
+
+    <div class="footer">© Pixelfy.ai — MVP</div>
+  </div>
+
+<script>
+  const $ = (id)=>document.getElementById(id);
+
+  window.addEventListener('beforeinstallprompt', () => {
+    $('installPill').textContent = 'Можно установить: нажми “Install” в браузере';
+  });
+
+  const cfg = JSON.parse(localStorage.getItem('pixelfy_cfg')||'{}');
+  $('backendUrl').value = cfg.backendUrl || '';
+  $('style').value = cfg.style || 'instagram';
+
+  $('saveCfg').onclick = ()=>{
+    localStorage.setItem('pixelfy_cfg', JSON.stringify({
+      backendUrl: $('backendUrl').value.trim(),
+      style: $('style').value
+    }));
+    $('cfgMsg').textContent = '✅ сохранено';
+    setTimeout(()=> $('cfgMsg').textContent = '', 1200);
+  };
+
+  let pickedFile = null;
+  let resultUrl = null;
+
+  function setStatus(msg, ok=false){
+    $('status').innerHTML = ok ? `<span class="ok">${msg}</span>` : `<span class="err">${msg}</span>`;
+  }
+
+  $('file').addEventListener('change', ()=>{
+    const f = $('file').files && $('file').files[0];
+    if(!f){ pickedFile=null; $('genBtn').disabled=true; return; }
+    pickedFile = f;
+    $('genBtn').disabled=false;
+
+    const url = URL.createObjectURL(f);
+    $('beforeBox').innerHTML = `<img src="${url}" alt="before"/>`;
+  });
+
+  async function generate(){
+    const backend = $('backendUrl').value.trim();
+    if(!backend){ setStatus('Вставь Backend URL сверху (потом подключим облако).'); return; }
+    if(!pickedFile){ setStatus('Сначала выбери фото'); return; }
+
+    $('genBtn').disabled=true;
+    setStatus('⏳ генерирую…', true);
+
+    const fd = new FormData();
+    fd.append('file', pickedFile);
+    fd.append('style', $('style').value);
+    fd.append('hd', 'false');
+
+    try{
+      const res = await fetch(backend.replace(/\/$/,'') + '/generate', { method:'POST', body: fd });
+      const data = await res.json().catch(()=>({}));
+      if(!res.ok){
+        setStatus(data.message || data.error || 'Ошибка генерации');
+        $('genBtn').disabled=false;
+        return;
+      }
+      resultUrl = data.url;
+      $('afterBox').innerHTML = `<img src="${resultUrl}" alt="after"/><div class="water">Pixelfy.ai</div>`;
+      $('shareBtn').disabled=false;
+      $('copyBtn').disabled=false;
+      $('openBtn').disabled=false;
+      setStatus('✅ готово', true);
+    }catch(e){
+      setStatus('Ошибка сети. Проверь Backend URL и доступность сервера.');
+    }finally{
+      $('genBtn').disabled=false;
+    }
+  }
+
+  $('genBtn').onclick = generate;
+
+  $('openBtn').onclick = ()=>{ if(resultUrl) window.open(resultUrl,'_blank'); };
+
+  $('copyBtn').onclick = async ()=>{
+    if(!resultUrl) return;
+    try{
+      await navigator.clipboard.writeText(resultUrl);
+      setStatus('✅ ссылка скопирована', true);
+    }catch(e){
+      setStatus('Не получилось скопировать. Открой и скопируй вручную.');
+    }
+  };
+
+  $('shareBtn').onclick = async ()=>{
+    if(!resultUrl) return;
+    const text = `Made my AI avatar with Pixelfy 🤯\n${resultUrl}`;
+    try{
+      if(navigator.share){
+        await navigator.share({ title: 'Pixelfy', text, url: resultUrl });
+      }else{
+        await navigator.clipboard.writeText(resultUrl);
+        setStatus('✅ share недоступен — ссылка скопирована', true);
+      }
+    }catch(e){}
+  };
+
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+</script>
+</body>
+</html>
