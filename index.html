@@ -38,7 +38,6 @@
     .ok{color:#7CFFB2;font-size:12px;font-weight:700}
     .small{font-size:12px;color:var(--mut)}
     .footer{margin-top:14px;color:var(--mut);font-size:12px;text-align:center}
-    code.kbd{padding:2px 6px;border-radius:8px;border:1px solid var(--bd);background:#0f0f12;color:var(--txt);font-weight:700}
   </style>
 </head>
 <body>
@@ -56,7 +55,7 @@
 
     <div class="card" style="margin-bottom:12px">
       <div class="row">
-        <input class="inp" id="backendUrl" placeholder="Backend URL (опционально). Если пусто — используем /api/generate" />
+        <input class="inp" id="backendUrl" placeholder="Backend URL (можно оставить пустым — будет /api)" />
         <select class="sel" id="style">
           <option value="instagram">Instagram</option>
           <option value="anime">Anime</option>
@@ -65,7 +64,7 @@
         <button class="btn2" id="saveCfg">Сохранить</button>
       </div>
       <div class="hint" style="margin-top:10px">
-        ✅ Можно оставить пустым: генерация пойдёт через <code class="kbd">/api/generate</code> на этом же домене (Vercel).
+        ⚡ Если поле Backend URL пустое — используется встроенный backend Vercel: <b>/api</b>.
       </div>
       <div id="cfgMsg" class="small" style="margin-top:6px"></div>
     </div>
@@ -140,8 +139,14 @@
   });
 
   async function generate(){
-    const backend = $('backendUrl').value.trim(); // может быть пустым
-    if(!pickedFile){ setStatus('Сначала выбери фото'); return; }
+    // 👇 если поле пустое — используем встроенный backend Vercel
+    const backendInput = $('backendUrl').value.trim();
+    const backend = backendInput || '/api';
+
+    if(!pickedFile){
+      setStatus('Сначала выбери фото');
+      return;
+    }
 
     $('genBtn').disabled=true;
     setStatus('⏳ генерирую…', true);
@@ -152,11 +157,7 @@
     fd.append('hd', 'false');
 
     try{
-      // если backend пустой — бьём в /api/generate на этом же домене
-      const base = backend ? backend.replace(/\/$/,'') : '';
-      const endpoint = (base ? base : '') + '/api/generate';
-
-      const res = await fetch(endpoint, { method:'POST', body: fd });
+      const res = await fetch(backend.replace(/\/$/,'') + '/generate', { method:'POST', body: fd });
       const data = await res.json().catch(()=>({}));
 
       if(!res.ok){
@@ -166,19 +167,14 @@
       }
 
       resultUrl = data.url;
-      if(!resultUrl){
-        setStatus('Backend вернул ответ без url');
-        $('genBtn').disabled=false;
-        return;
-      }
-
       $('afterBox').innerHTML = `<img src="${resultUrl}" alt="after"/><div class="water">Pixelfy.ai</div>`;
       $('shareBtn').disabled=false;
       $('copyBtn').disabled=false;
       $('openBtn').disabled=false;
       setStatus('✅ готово', true);
+
     }catch(e){
-      setStatus('Ошибка сети. Проверь доступность сервера.');
+      setStatus('Ошибка сети или backend недоступен');
     }finally{
       $('genBtn').disabled=false;
     }
